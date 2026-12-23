@@ -1,0 +1,79 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build x64 and arm64
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      LLVM_MINGW: "20261215"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Download llvm-mingw
+        shell: cmd
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download %LLVM_MINGW% --repo mstorsjo/llvm-mingw --pattern "*-msvcrt-x86_64.zip" --output llvm-mingw.zip || exit /b 1
+          7z x -y -o"%RUNNER_TEMP%" llvm-mingw.zip > nul || exit /b 1
+          move "%RUNNER_TEMP%\llvm-mingw-%LLVM_MINGW%-msvcrt-x86_64" "%RUNNER_TEMP%\llvm-mingw" || exit /b 1
+
+      - name: Build Launch4j
+        shell: cmd
+        run: |
+          call head_src\build-heads.bat "%RUNNER_TEMP%\llvm-mingw" || exit /b 1
+          call ant jar || exit /b 1
+
+      - name: Build test launchers
+        shell: pwsh
+        run: test\integration-test.ps1 -LlvmMingw "$env:RUNNER_TEMP\llvm-mingw"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: launchers
+          path: target/test
+          if-no-files-found: error
+
+  test:
+    name: Test ${{ matrix.arch }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            os: windows-latest
+          - arch: arm64
+            os: windows-11-arm
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: launchers
+          path: target/test
+
+      - name: Run launchers
+        shell: pwsh
+        run: test\integration-test.ps1 -Arch ${{ matrix.arch }}

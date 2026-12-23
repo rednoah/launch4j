@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<launch4jConfig>
+  <headerType>gui</headerType>
+  <jar>jar/test.jar</jar>
+  <outfile>gui.exe</outfile>
+  <stayAlive>true</stayAlive>
+  <jre>
+    <path>jre</path>
+    <opt>-Dtest.output="%EXEDIR%\output.txt"</opt>
+  </jre>
+</launch4jConfig>

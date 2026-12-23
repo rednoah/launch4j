@@ -47,6 +47,7 @@ import java.util.StringTokenizer;
 import net.sf.launch4j.binding.InvariantViolationException;
 import net.sf.launch4j.config.Config;
 import net.sf.launch4j.config.ConfigPersister;
+import net.sf.launch4j.config.LdDefaults;
 
 /**
  * @author Copyright (C) 2005 Grzegorz Kowal
@@ -91,21 +92,33 @@ public class Builder {
 			outfile = ConfigPersister.getInstance().getOutputFile();
 
 			Cmd resCmd = new Cmd(_basedir);
-			resCmd.addExe("windres")
-					.add(Util.WINDOWS_OS ? "--preprocessor=type" : "--preprocessor=cat")
-					.add("-J rc -O coff -F pe-i386")
+			if (LdDefaults.X86) {
+				resCmd.addExe("windres")
+						.add(Util.WINDOWS_OS ? "--preprocessor=type" : "--preprocessor=cat")
+						.add("-J rc -O coff -F pe-i386");
+			} else {
+				resCmd.addExe("llvm-windres")
+						.add("--no-preprocess -J rc -O coff -F")
+						.add("x64".equals(LdDefaults.ARCH) ? "x86_64-w64-mingw32" : "aarch64-w64-mingw32");
+			}
+			resCmd
 					.addAbsFile(rc)
 					.addAbsFile(ro);
 			_log.append(Messages.getString("Builder.compiling.resources"));
 			resCmd.exec(_log);
 
 			Cmd ldCmd = new Cmd(_basedir);
-			ldCmd.addExe("ld")
-					.add("-mi386pe")
-					.add("--oformat pei-i386")
-					.add("--dynamicbase")
+			if (LdDefaults.X86) {
+				ldCmd.addExe("ld")
+						.add("-mi386pe")
+						.add("--oformat pei-i386")
+						.add("--no-seh");
+			} else {
+				ldCmd.addExe("ld.lld")
+						.add("x64".equals(LdDefaults.ARCH) ? "-m i386pep" : "-m arm64pe");
+			}
+			ldCmd.add("--dynamicbase")
 					.add("--nxcompat")
-					.add("--no-seh")
 					.add(c.isGuiApplication() ? "--subsystem windows" : "--subsystem console")
 					.add("-s")		// strip symbols
 					.addFiles(c.getHeaderObjects())

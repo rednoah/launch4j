@@ -3,3 +3,7 @@
 demo/ModuleApp/mlib
 demo/ModuleApp/mods
 demo/ModuleApp/ModuleApp
+head-x64
+head-arm64
+w32api-x64
+w32api-arm64

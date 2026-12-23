@@ -41,6 +41,16 @@ import java.util.Arrays;
 import java.util.List;
 
 public class LdDefaults {
+	/** Target architecture: x86 (default), x64 or arm64. */
+	public static final String ARCH = System.getProperty("launch4j.arch", "x86");
+	public static final boolean X86 = "x86".equals(ARCH);
+
+	static {
+		if (!X86 && !"x64".equals(ARCH) && !"arm64".equals(ARCH)) {
+			throw new IllegalArgumentException("launch4j.arch must be x86, x64 or arm64: " + ARCH);
+		}
+	}
+
 	private static final List<String> GUI_OBJECTS = Arrays.asList(new String[] {
 			"w32api/crt2.o",
 			"head/guihead.o",
@@ -89,13 +99,17 @@ public class LdDefaults {
 			throw new IllegalArgumentException("headerTypeIndex is out of range: " + headerTypeIndex);
 		}
 
-		return HEADER_OBJECTS.get(headerTypeIndex);
+		if (!X86 && headerTypeIndex > 1) {
+			throw new IllegalArgumentException("JNI headers are only available for x86.");
+		}
+
+		return forArch(HEADER_OBJECTS.get(headerTypeIndex));
 	}
 	
 	public static List<String> getLibs(String headerType) {
 		if (Config.GUI_HEADER.equals(headerType)
 				|| Config.CONSOLE_HEADER.equals(headerType)) {
-			return LIBS;
+			return forArch(LIBS);
 		}
 
 		if (Config.JNI_GUI_HEADER_32.equals(headerType)
@@ -104,5 +118,18 @@ public class LdDefaults {
 		}
 		
 		throw new IllegalArgumentException("Unknown headerType: " + headerType);
+	}
+
+	/** head/head.o -> head-arm64/head.o */
+	private static List<String> forArch(List<String> files) {
+		if (X86) {
+			return files;
+		}
+
+		List<String> result = new ArrayList<String>();
+		for (String f : files) {
+			result.add(f.replaceFirst("/", "-" + ARCH + "/"));
+		}
+		return result;
 	}
 }

@@ -63,6 +63,13 @@
 
 #define KEY_WOW64_64KEY 0x0100
 
+// 64-bit headers must ask for the 32-bit registry view explicitly
+#ifdef _WIN64
+#define REG_VIEW_32 KEY_WOW64_32KEY
+#else
+#define REG_VIEW_32 0
+#endif
+
 #define HKEY_STR "HKEY"
 #define HKEY_CLASSES_ROOT_STR "HKEY_CLASSES_ROOT"
 #define HKEY_CURRENT_USER_STR "HKEY_CURRENT_USER"
@@ -88,6 +95,7 @@ BOOL initGlobals(BOOL jni);
 FILE* openLogFile(const char* exePath, const int pathLen);
 void closeLogFile();
 BOOL initializeLogging(const char *lpCmdLine, const char* exePath, const int pathLen);
+void setConsoleFlag();
 void msgBox(const char* text);
 void signalError();
 BOOL loadString(const int resID, char* buffer);
@@ -131,6 +139,6 @@ const char* getLauncherArgs();
 void getVersionFromOutput(HANDLE outputRd, char *version, int versionLen, BOOL *is64Bit);
 BOOL CreateChildProcess(char *cmdline, HANDLE outputWr);
 BOOL isJavaVersionGood(const char* version, BOOL is64Bit);
-BOOL isJavaPathVersionGood(const char *path, BOOL *is64Bit);
+BOOL isPathJavaVersionGood(const char *path, BOOL *is64Bit);
 
 #endif // _LAUNCH4J_HEAD__INCLUDED_

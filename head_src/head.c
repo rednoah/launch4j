@@ -134,6 +134,10 @@ BOOL initializeLogging(const char *lpCmdLine, const char* exePath, const int pat
 
 void setWow64Flag()
 {
+#ifdef _WIN64
+	// A 64-bit header only runs on 64-bit Windows
+	wow64 = TRUE;
+#else
 	LPFN_ISWOW64PROCESS fnIsWow64Process = (LPFN_ISWOW64PROCESS)GetProcAddress(
 			GetModuleHandle(TEXT("kernel32")), "IsWow64Process");
 
@@ -141,6 +145,7 @@ void setWow64Flag()
 	{
 		fnIsWow64Process(GetCurrentProcess(), &wow64);
 	}
+#endif
 
 	debug("WOW64:\t\t%s\n", wow64 ? "Yes" : "No"); 
 }
@@ -302,7 +307,7 @@ BOOL regQueryValue(const char* regPath, unsigned char* buffer,
 			|| RegOpenKeyEx(hRootKey,
 								key,
 								0,
-	        					KEY_READ,
+	        					KEY_READ | REG_VIEW_32,
 								&hKey) == ERROR_SUCCESS)
 	{
 		result = RegQueryValueEx(hKey, value, NULL, &datatype, buffer, &bufferLength)
@@ -437,7 +442,7 @@ void regSearch(const char* keyName, const int searchType)
 	if (!RegOpenKeyEx(HKEY_LOCAL_MACHINE,
 			keyName,
 			0,
-	        KEY_READ | wow64KeyMask,
+	        KEY_READ | (wow64KeyMask ? wow64KeyMask : REG_VIEW_32),
 			&hKey) == ERROR_SUCCESS)
 	{
 		return;
@@ -490,7 +495,7 @@ BOOL isRegistryJavaHomeValid(const char* keyName, const int searchType)
 	if (RegOpenKeyEx(HKEY_LOCAL_MACHINE,
 			keyName,
 			0,
-            KEY_READ | (searchType & KEY_WOW64_64KEY),
+            KEY_READ | ((searchType & KEY_WOW64_64KEY) ? KEY_WOW64_64KEY : REG_VIEW_32),
 			&hKey) == ERROR_SUCCESS)
 	{
 		unsigned char buffer[_MAX_PATH] = {0};
@@ -1134,7 +1139,7 @@ void setMainClassAndClassPath(const char *exePath, const int pathLen)
 				char* fileName = fullFileName + pathLen;
 				*fileName = 0;
 				struct _finddata_t c_file;
-				long hFile;
+				intptr_t hFile;
 
 				if ((hFile = _findfirst(cp, &c_file)) != -1L)
 				{

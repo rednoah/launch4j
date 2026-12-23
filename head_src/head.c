@@ -953,10 +953,10 @@ BOOL pathJreSearch(const char *exePath, const int pathLen)
     			appendPath(launcher.cmd, pathNoBin);
     		}
 
-			BOOL is64Bit;
-			if (isLauncherPathValid(launcher.cmd) && isPathJavaVersionGood(launcher.cmd, &is64Bit))
+			// Use the given runtime as it is, without running java -version first
+			if (isLauncherPathValid(launcher.cmd))
     		{
-                search.foundJava = is64Bit ? JAVA_FOUND | KEY_WOW64_64KEY : JAVA_FOUND;
+                search.foundJava = JAVA_FOUND | KEY_WOW64_64KEY;
     			strcpy(search.foundJavaHome, launcher.cmd);
     			return TRUE;
     		}
